@@ -1,0 +1,9 @@
+numpy
+pandas
+statsmodels
+matplotlib
+wrds
+jupyterlab
+ipykernel
+
+-e .

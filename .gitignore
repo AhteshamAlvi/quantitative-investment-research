@@ -1,108 +1,53 @@
-# ---------------------------------------------------------------
-# Python
-# ---------------------------------------------------------------
+# Python bytecode
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
 
-# Packaging / build artifacts
-build/
-dist/
-*.egg-info/
-*.egg
-.eggs/
-pip-wheel-metadata/
-
-# ---------------------------------------------------------------
 # Virtual environments
-# ---------------------------------------------------------------
 .venv/
 venv/
 env/
-ENV/
-.python-version
 
-# ---------------------------------------------------------------
-# Secrets & local config (API keys for data providers, etc.)
-# ---------------------------------------------------------------
+# Package installation and build artifacts
+*.egg-info/
+build/
+dist/
+
+# Credentials and local configuration
 .env
 .env.*
 !.env.example
-*.key
-secrets.*
+.pgpass
+pgpass.conf
 credentials.*
+secrets.*
 
-# ---------------------------------------------------------------
-# Jupyter
-# ---------------------------------------------------------------
-.ipynb_checkpoints/
-*/.ipynb_checkpoints/*
-.jupyter/
+# Restricted data and intermediate datasets
+/data/raw/
+/data/processed/
 
-# ---------------------------------------------------------------
-# Data, caches & generated outputs
-# Commit small curated datasets explicitly; keep raw pulls and caches local.
-# ---------------------------------------------------------------
-data/raw/
-data/cache/
-data/tmp/
-*.h5
-*.hdf5
-*.pkl
-*.pickle
-*.feather
-*.db
-*.sqlite
-*.sqlite3
-
-# yfinance / requests caches
+# Local caches
 .cache/
-*.cache
-
-# Generated figures & reports (re-creatable from code)
-output/
-outputs/
-results/tmp/
-
-# ---------------------------------------------------------------
-# Testing / tooling caches
-# ---------------------------------------------------------------
+.ipynb_checkpoints/
 .pytest_cache/
-.mypy_cache/
 .ruff_cache/
-.coverage
-.coverage.*
-htmlcov/
-.tox/
-.nox/
+.mypy_cache/
 
-# ---------------------------------------------------------------
-# Editors & IDEs
-# ---------------------------------------------------------------
+# Temporary generated outputs
+/results/tmp/
+/tmp/
+
+# Editor settings
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 
-# ---------------------------------------------------------------
-# OS files
-# ---------------------------------------------------------------
+# Operating-system files
 .DS_Store
-.AppleDouble
-.LSOverride
 ._*
 Thumbs.db
 Desktop.ini
 
-# ---------------------------------------------------------------
-# Office / LaTeX temp files (report writing)
-# ---------------------------------------------------------------
+# Office temporary files
 ~$*
-*.aux
-*.log
-*.out
-*.synctex.gz
-*.fdb_latexmk
-*.fls
