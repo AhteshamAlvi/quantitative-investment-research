@@ -1,5 +1,7 @@
 """Calculate performance statistics and generate research outputs."""
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -105,12 +107,29 @@ def portfolio_metrics(daily, risk_free):
         "annualized_one_way_turnover": annualized_turnover,
     }
 
-def plot_portfolio_comparison(values, average_weights):
+def plot_portfolio_comparison(
+    values, average_weights, *, output_dir=None, filename_prefix=""
+):
     """Save net portfolio value, drawdown, and allocation figures."""
 
-    config.FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    if values.empty or average_weights.empty or values.columns.has_duplicates:
+        raise ValueError("Provide nonempty tables with unique portfolio names.")
+    if set(values.columns) != set(average_weights.columns):
+        raise ValueError("Value and allocation tables must contain the same portfolios.")
+    if not np.isfinite(values.to_numpy()).all() or (values <= 0).any().any():
+        raise ValueError("Portfolio values must be finite and positive.")
+    average_weights = average_weights.loc[:, values.columns]
+    if not np.isfinite(average_weights.to_numpy()).all():
+        raise ValueError("Average weights must be finite.")
+    if Path(filename_prefix).name != filename_prefix and filename_prefix:
+        raise ValueError("filename_prefix must not contain path separators.")
+    output_dir = config.FIGURES_DIR if output_dir is None else Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-    colors = ["#2563eb", "#d97706", "#15803d"]
+    palette = ["#2563eb", "#d97706", "#15803d", "#9333ea", "#dc2626"]
+    cmap = plt.get_cmap("tab20")
+    colors = [palette[i] if i < len(palette) else cmap(i % 20)
+              for i in range(len(values.columns))]
     output_paths = []
 
     with plt.rc_context({
@@ -136,7 +155,7 @@ def plot_portfolio_comparison(values, average_weights):
         axis.grid(axis="y", alpha=0.2)
         axis.legend(frameon=False)
 
-        path = config.FIGURES_DIR / "net_cumulative_value.png"
+        path = output_dir / f"{filename_prefix}net_cumulative_value.png"
         figure.savefig(path, dpi=200, bbox_inches="tight")
         plt.close(figure)
         output_paths.append(path)
@@ -158,7 +177,7 @@ def plot_portfolio_comparison(values, average_weights):
         axis.grid(axis="y", alpha=0.2)
         axis.legend(frameon=False)
 
-        path = config.FIGURES_DIR / "net_drawdowns.png"
+        path = output_dir / f"{filename_prefix}net_drawdowns.png"
         figure.savefig(path, dpi=200, bbox_inches="tight")
         plt.close(figure)
         output_paths.append(path)
@@ -181,7 +200,7 @@ def plot_portfolio_comparison(values, average_weights):
         axis.set_axisbelow(True)
         axis.legend(frameon=False)
 
-        path = config.FIGURES_DIR / "average_allocation.png"
+        path = output_dir / f"{filename_prefix}average_allocation.png"
         figure.savefig(path, dpi=200, bbox_inches="tight")
         plt.close(figure)
         output_paths.append(path)

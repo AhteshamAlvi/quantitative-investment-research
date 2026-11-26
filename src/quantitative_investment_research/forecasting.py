@@ -77,11 +77,22 @@ def split_model_samples(dataset):
     return samples
 
 
-def fit_ols_model(training_sample):
-    """Fit one ETF's log-volatility regression."""
+def _predictor_columns(predictor_columns=None):
+    """Validate an explicit specification; preserve the original default."""
+    columns = list(PREDICTOR_COLUMNS if predictor_columns is None else predictor_columns)
+    if not columns or len(columns) != len(set(columns)) or "const" in columns:
+        raise ValueError("Predictors must be nonempty, unique, and exclude const.")
+    return columns
+
+
+def fit_ols_model(training_sample, predictor_columns=None):
+    """Fit one ETF's log-volatility regression.
+
+    predictor_columns=None preserves the original six-predictor model.
+    """
 
     predictors = sm.add_constant(
-        training_sample[PREDICTOR_COLUMNS],
+        training_sample[_predictor_columns(predictor_columns)],
         has_constant="add",
     )
 
@@ -102,11 +113,26 @@ def fit_ols_model(training_sample):
     return sm.OLS(target, predictors, missing="raise").fit()
 
 
-def predict_volatility(model, sample):
-    """Convert predicted log volatility into annualized volatility."""
+def predict_volatility(model, sample, predictor_columns=None):
+    """Exponentiate log predictions using the fitted column names and order.
+
+    Omit predictor_columns to infer the specification from the fitted model;
+    an explicitly supplied list must exactly match it.
+    """
+
+    fitted_columns = [name for name in model.model.exog_names if name != "const"]
+    columns = fitted_columns if predictor_columns is None else _predictor_columns(predictor_columns)
+    if columns != fitted_columns:
+        raise ValueError("Prediction columns/order must match the fitted specification.")
+    missing = [name for name in columns if name not in sample.columns]
+    if missing:
+        raise ValueError(
+            f"Sample lacks the fitted predictors {missing}; fit the model on a "
+            "DataFrame so its columns are named."
+        )
 
     predictors = sm.add_constant(
-        sample[PREDICTOR_COLUMNS],
+        sample[columns],
         has_constant="add",
     )
 
@@ -125,13 +151,15 @@ def predict_volatility(model, sample):
         name="forecast_volatility",
     )
 
-def generate_test_forecasts(dataset):
+def generate_test_forecasts(dataset, predictor_columns=None):
     """Generate test forecasts using annual expanding-window refits.
 
     Fit each year's models using only targets observed by the end
     of the previous calendar year.
     """
 
+    columns = _predictor_columns(predictor_columns)
+    # Keep the original complete six-predictor sample for matched comparisons.
     test_sample = split_model_samples(dataset)["test"]
 
     required_columns = PREDICTOR_COLUMNS + [
@@ -173,8 +201,8 @@ def generate_test_forecasts(dataset):
             training = available_history.xs(ticker, level="ticker")
             evaluation = yearly_test.xs(ticker, level="ticker")
 
-            model = fit_ols_model(training)
-            forecasts = predict_volatility(model, evaluation)
+            model = fit_ols_model(training, columns)
+            forecasts = predict_volatility(model, evaluation, columns)
 
             predictions = evaluation[
                 [

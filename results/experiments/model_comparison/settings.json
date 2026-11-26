@@ -1,0 +1,28 @@
+{
+  "status": "Exploratory follow-up analysis",
+  "model_specifications": {
+    "volatility_only": [
+      "volatility_20",
+      "volatility_60",
+      "volatility_252"
+    ],
+    "full_ols": [
+      "volatility_20",
+      "return_20",
+      "volatility_60",
+      "return_60",
+      "volatility_252",
+      "return_252"
+    ]
+  },
+  "baseline": "Trailing 60-session volatility",
+  "sample_rule": "Both OLS models use the original complete six-predictor sample.",
+  "validation_fitting": "Frozen initial training fit",
+  "test_fitting": "Annual expanding-window refits; training targets must end by the previous December 31.",
+  "target_horizon_sessions": 21,
+  "execution_lag_sessions": 1,
+  "rebalance_interval_sessions": 21,
+  "transaction_cost_rate": 0.0005,
+  "scheduled_windows": 71,
+  "oracle": "Untradeable hindsight diagnostic"
+}

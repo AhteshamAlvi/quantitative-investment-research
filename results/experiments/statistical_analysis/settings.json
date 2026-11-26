@@ -1,0 +1,33 @@
+{
+  "status": "Exploratory conditional uncertainty analysis",
+  "bootstrap_method": "Paired noncircular moving-block bootstrap",
+  "confidence": 0.95,
+  "n_bootstrap": 2000,
+  "seed": 347,
+  "scheduled_block_lengths": [
+    2,
+    3,
+    6
+  ],
+  "daily_forecast_block_lengths": [
+    21,
+    42,
+    63
+  ],
+  "portfolio_block_lengths": [
+    21,
+    42,
+    63
+  ],
+  "forecast_difference": "Historical baseline loss minus full OLS loss",
+  "portfolio_difference": "Forecast portfolio metric minus historical portfolio metric",
+  "scope": "Existing fitted forecasts and strategy outputs are held fixed; models and trades are not re-estimated within bootstrap samples.",
+  "multiple_comparisons": "Intervals are marginal; no multiplicity correction.",
+  "input_sha256": {
+    "/Users/ahteshamalvi/Files/BMGT/BMGT347/quantitative-investment-research/results/experiments/model_comparison/test_predictions.csv": "f51aa28b2eb59ed371b0b0a61ee4dab977ff3017be41a195169cf0e1fd0cccf9",
+    "/Users/ahteshamalvi/Files/BMGT/BMGT347/quantitative-investment-research/results/experiments/model_comparison/scheduled_predictions.csv": "316a7467b9caad40053caa12d9772b089930cb576502cfd81247b2e8a5580451",
+    "/Users/ahteshamalvi/Files/BMGT/BMGT347/quantitative-investment-research/results/experiments/model_comparison/net_backtest_forecast.csv": "7d2525aa7ad2119e81b84b5637abd5a549db59d48588ab6ea7170a0847dfb13f",
+    "/Users/ahteshamalvi/Files/BMGT/BMGT347/quantitative-investment-research/results/experiments/model_comparison/net_backtest_historical.csv": "b9f554b43525f530f61550146320e83e8389d28f698b8ab29ffffd8d80fae564",
+    "/Users/ahteshamalvi/Files/BMGT/BMGT347/quantitative-investment-research/data/processed/daily_risk_free.csv": "c74e6936ac4e049aba07538a615e3d10303f191f7e26efbdecaba8b5945b33a7"
+  }
+}

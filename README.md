@@ -4,7 +4,7 @@ Quantitative finance research using real-world data, statistical modeling, and r
 
 This BMGT347 project asks whether better ETF volatility forecasts improve portfolio performance. The comparison includes equal weighting, inverse-volatility weighting using trailing 60-day volatility, and inverse-volatility weighting using per-ETF OLS forecasts.
 
-This README covers environment setup, source-data retrieval, daily predictor and target construction, OLS evaluation, portfolio backtests, performance tables, and figures. The written report and presentation are maintained separately.
+This README covers environment setup, source-data retrieval, daily predictor and target construction, OLS evaluation, portfolio backtests, performance tables, and figures. It also covers the exploratory research extensions and the five review notebooks. The written report and presentation are maintained separately.
 
 ## Requirements
 
@@ -88,6 +88,11 @@ The command runs the following workflow in order. Ensure the updated root-level 
 | Report performance | `scripts/report_performance.py` | Saves the six-row gross/net performance comparison. |
 | Match forecast dates | `scripts/report_scheduled_forecasts.py` | Measures forecast errors on the 71 scheduled signal dates. |
 | Create figures | `scripts/create_figures.py` | Saves net cumulative-value, drawdown, and average-allocation figures. |
+| Compare models | `scripts/run_model_comparison.py` | Extension: fits volatility-only and full OLS models and backtests all five portfolios. |
+| Bootstrap differences | `scripts/run_statistical_analysis.py` | Extension: moving-block bootstrap intervals for forecast-loss and portfolio differences. |
+| Diagnose allocations | `scripts/run_allocation_diagnostics.py` | Extension: risk-rank accuracy, oracle distances, and return attribution. |
+
+The last three steps are the exploratory research extensions described below. They add several minutes, mostly from the bootstrap. To run only the original workflow, use `python main.py --skip-extensions`.
 
 If both the raw extract and its query-settings file already exist, `main.py` reuses them. The risk-free script also reuses its saved source archive and metadata when present. Every run rebuilds processed files, model fits, backtests, tables, and figures. A failing script stops the workflow and prints its error. After fixing the cause, rerun the command.
 
@@ -172,6 +177,69 @@ The verified test backtest contains 71 complete windows and 1,491 holding sessio
 | Forecast inverse volatility | 30.5560% | 4.6095% | 9.3802% | 0.2266 | -20.7840% |
 
 OLS reduced test RMSE for 10 of 11 ETFs, both across daily forecasts and on the scheduled signal dates. TLT had higher forecast error. Forecast-based allocation modestly improved performance over historical inverse volatility. Equal weighting had the highest return and Sharpe, along with higher volatility and a deeper drawdown. These comparisons describe this sample and specification.
+
+## Research extensions
+
+Additional modules, scripts, and notebooks extend the original comparison. They are exploratory follow-ups to a test period that has already been inspected, so they explain mechanisms and limitations rather than provide new independent tests. They run after the original data, forecast, and backtest workflow and need no new dependencies.
+
+### Modules
+
+Located in `src/quantitative_investment_research/`.
+
+- `forecast_diagnostics.py` — RMSE, bias, and QLIKE by ETF, year, and asset group; cross-sectional risk-rank accuracy; allocation distances; calibration summaries.
+- `attribution.py` — exact asset and trading-fee contributions to backtest return, with reconciliation checks and portfolio-to-portfolio comparison.
+- `experiments.py` — compares equal weight, historical inverse volatility, volatility-only OLS, full OLS, and an oracle inverse-volatility portfolio, gross and net. The oracle uses realized future volatility, so it is an untradeable diagnostic, not an upper bound.
+- `inference.py` — paired moving-block bootstrap intervals for forecast loss and portfolio CAGR, volatility, and Sharpe differences. Intervals are exploratory and conditional on the existing forecasts; they are not confirmatory evidence.
+
+`forecasting.py` and `reporting.py` gained optional arguments (`predictor_columns` for the OLS functions; `output_dir` and `filename_prefix` for `plot_portfolio_comparison`). Existing calls reproduce the original results.
+
+### Scripts
+
+`python main.py` runs these three scripts automatically after the original workflow. To rerun them alone, run the following from the repository root with `.venv` activated, after the original workflow has produced the local inputs.
+
+| Script | Result | Output folder under `results/experiments/` |
+| --- | --- | --- |
+| `scripts/run_model_comparison.py` | Fits the volatility-only and full OLS models, evaluates forecasts by ETF, year, and asset group, and backtests all five portfolios. Writes `settings.json` and `COMPLETE.txt`. | `model_comparison/` |
+| `scripts/run_statistical_analysis.py` | Bootstraps forecast-loss and net portfolio differences at several block lengths. Requires a finished model comparison. Accepts `--n-bootstrap` (default 2000, minimum 100) and `--seed` (default 347). | `statistical_analysis/` |
+| `scripts/run_allocation_diagnostics.py` | Compares risk rankings and target weights with the hindsight oracle and attributes gross and net return differences between the historical and forecast portfolios. | `allocation_diagnostics/` |
+
+```bash
+python scripts/run_model_comparison.py
+python scripts/run_statistical_analysis.py --n-bootstrap 2000
+python scripts/run_allocation_diagnostics.py
+```
+
+Each script overwrites its own folder on a rerun. The statistical analysis refuses to start unless `model_comparison/COMPLETE.txt` exists, and its `settings.json` records input hashes, the seed, and block lengths.
+
+Alternatively, one command runs all four modules and saves everything to a single folder.
+
+```bash
+python -m quantitative_investment_research.experiments --n-bootstrap 2000
+```
+
+That folder is `results/experiments/research_extensions/` and must be empty (hidden files are ignored). Results are built in a hidden `.research_extensions.partial` folder and moved into place only after every step succeeds, so a failed run leaves the destination untouched and can simply be rerun. Use `--output-dir` and `--seed` to repeat a run elsewhere. A run is complete only when `COMPLETE.txt` is present; `settings.json` records assumptions, input hashes, seed, and block lengths. The notebooks below look for the per-script folders first and fall back to `research_extensions/`.
+
+### Tests
+
+The tests read the saved files in `data/processed/` (gitignored) and `results/tables/`, so run the original workflow first; they cannot pass on a fresh clone. They use `unittest`, so `pytest` is not required.
+
+```bash
+python -m unittest discover -s tests -p 'test_research_extensions.py' -v
+```
+
+## Notebooks
+
+The notebooks in `notebooks/` are meant to be run top to bottom with the project's Python 3.12 environment selected. They make no WRDS connections and read only local files.
+
+| Notebook | Question | Run first |
+| --- | --- | --- |
+| `01_data_review.ipynb` | How does the CRSP extract become daily predictors, future targets, and chronological samples? | `python main.py` |
+| `02_results_analysis.ipynb` | Does lower forecast error lead to better portfolio outcomes? It recomputes the core results with the existing modules. | `python main.py` |
+| `03_forecasts_to_allocations.ipynb` | Why can a better forecast produce only a small portfolio improvement? Follows forecast, target weights, trading, asset returns, and costs, with the oracle diagnostic. | `scripts/run_allocation_diagnostics.py` |
+| `04_forecast_model_comparison.ipynb` | Which predictors add useful information? Compares the historical baseline with volatility-only and full OLS under the same sample and allocation rule. | `scripts/run_model_comparison.py` |
+| `05_statistical_reliability.ipynb` | How reliable are the apparent improvements? Shows bootstrap intervals and block-length sensitivity for forecast losses and net CAGR, volatility, and Sharpe. | `scripts/run_model_comparison.py`, then `scripts/run_statistical_analysis.py` |
+
+Notebooks 03–05 save their figures to `results/figures/research_extensions/<notebook name>/`. Notebook 05 loads saved bootstrap draws; its optional cells can recompute the central settings.
 
 ## Diagnostics and troubleshooting
 

@@ -27,6 +27,14 @@ WORKFLOW_SCRIPTS = (
     "create_figures.py",
 )
 
+# Exploratory follow-ups. Order matters: the statistical analysis reads the
+# model comparison's saved output.
+EXTENSION_SCRIPTS = (
+    "run_model_comparison.py",
+    "run_statistical_analysis.py",
+    "run_allocation_diagnostics.py",
+)
+
 
 def run_script(filename, *arguments):
     """Run one stage with the active Python interpreter."""
@@ -56,9 +64,17 @@ def main():
         action="store_true",
         help="Replace both source downloads and rerun the complete analysis.",
     )
+    parser.add_argument(
+        "--skip-extensions",
+        action="store_true",
+        help="Run only the original workflow, without the exploratory extensions.",
+    )
     arguments = parser.parse_args()
 
-    required_scripts = ("pull_wrds_data.py", *WORKFLOW_SCRIPTS)
+    scripts_to_run = WORKFLOW_SCRIPTS + (
+        () if arguments.skip_extensions else EXTENSION_SCRIPTS
+    )
+    required_scripts = ("pull_wrds_data.py", *scripts_to_run)
     missing_scripts = [
         filename
         for filename in required_scripts
@@ -84,7 +100,7 @@ def main():
         else:
             print("Using the saved CRSP extract.", flush=True)
 
-        for filename in WORKFLOW_SCRIPTS:
+        for filename in scripts_to_run:
             if filename == "pull_risk_free.py" and arguments.refresh:
                 run_script(filename, "--refresh")
             else:
@@ -102,7 +118,12 @@ def main():
         "\nResearch workflow completed successfully."
         "\nProcessed data: data/processed/"
         "\nTables: results/tables/"
-        "\nFigures: results/figures/",
+        "\nFigures: results/figures/"
+        + (
+            ""
+            if arguments.skip_extensions
+            else "\nExtensions: results/experiments/"
+        ),
         flush=True,
     )
     return 0
