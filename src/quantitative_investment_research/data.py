@@ -3,6 +3,10 @@
 import numpy as np
 import pandas as pd
 
+import csv
+from io import StringIO
+from zipfile import ZipFile
+
 CRSP_DAILY_QUERY = """
 SELECT
     d.permno,
@@ -114,3 +118,73 @@ def load_return_panel(path, tickers):
     )
 
     return panel.sort_index().reindex(columns=list(tickers))
+
+def load_french_risk_free(path):
+    """Read daily risk-free returns from the French factor ZIP archive."""
+
+    with ZipFile(path) as archive:
+        csv_files = [
+            name
+            for name in archive.namelist()
+            if name.lower().endswith(".csv")
+        ]
+
+        if len(csv_files) != 1:
+            raise ValueError("Expected exactly one CSV in the factor archive.")
+
+        text = archive.read(csv_files[0]).decode("utf-8-sig")
+
+    rows = []
+    header_found = False
+
+    for row in csv.reader(StringIO(text)):
+        if not row:
+            continue
+
+        fields = [value.strip() for value in row]
+
+        if fields == ["", "Mkt-RF", "SMB", "HML", "RF"]:
+            header_found = True
+            continue
+
+        date_text = fields[0]
+
+        if len(date_text) == 8 and date_text.isdigit():
+            if not header_found or len(fields) != 5:
+                raise ValueError("Unexpected daily factor file format.")
+
+            rows.append({
+                "date": date_text,
+                "risk_free": fields[4],
+            })
+
+    if not rows:
+        raise ValueError("No daily factor observations found.")
+
+    data = pd.DataFrame(rows)
+    data["date"] = pd.to_datetime(
+        data["date"],
+        format="%Y%m%d",
+        errors="raise",
+    )
+
+    data["risk_free"] = pd.to_numeric(
+        data["risk_free"],
+        errors="raise",
+    )
+
+    data = data.set_index("date").sort_index()
+
+    if data.index.has_duplicates:
+        raise ValueError("Duplicate risk-free dates found.")
+
+    # French files use these values to indicate missing observations.
+    if data["risk_free"].isin([-99.99, -999.0]).any():
+        raise ValueError("The risk-free series contains missing-value codes.")
+
+    if not np.isfinite(data["risk_free"]).all():
+        raise ValueError("The risk-free series contains invalid values.")
+
+    data["risk_free"] = data["risk_free"] / 100
+
+    return data
