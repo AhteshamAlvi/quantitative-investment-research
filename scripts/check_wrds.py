@@ -16,6 +16,42 @@ def main():
         for library in crsp_libraries:
             print(library)
 
+        for library in ["crsp", "crsp_a_stock"]:
+            tables = connection.list_tables(library=library)
+
+            relevant_tables = [
+                table
+                for table in tables
+                if any(
+                    keyword in table.lower()
+                    for keyword in [
+                        "dsf",
+                        "stocknames",
+                        "stkdly",
+                        "securityinfo",
+                    ]
+                )
+            ]
+
+            print(f"\nRelevant tables in {library}:")
+            for table in relevant_tables:
+                print(table)
+
+        tables_to_inspect = [
+            "stkdlysecurityprimarydata",
+            "stksecurityinfohist",
+        ]
+
+        for table in tables_to_inspect:
+            print(f"\nColumns in crsp.{table}:")
+
+            columns = connection.describe_table(
+                library="crsp",
+                table=table,
+            )
+
+            print(columns.to_string(index=False))
+            
     finally:
         connection.close()
 
