@@ -4,7 +4,7 @@ Quantitative finance research using real-world data, statistical modeling, and r
 
 This BMGT347 project asks whether better ETF volatility forecasts improve portfolio performance. The comparison includes equal weighting, inverse-volatility weighting using trailing 60-day volatility, and inverse-volatility weighting using per-ETF OLS forecasts.
 
-This README covers environment setup, source-data retrieval, daily predictor and target construction, OLS evaluation, portfolio backtests, performance tables, and figures. It also covers the exploratory research extensions and the five review notebooks. The written report and presentation are maintained separately.
+This README covers environment setup, source-data retrieval, daily predictor and target construction, OLS evaluation, portfolio backtests, performance tables, and figures. It also covers the exploratory research extensions, the five review notebooks, and the Portfolio Wind Tunnel browser app. The written report and presentation are maintained separately.
 
 ## Requirements
 
@@ -12,6 +12,7 @@ This README covers environment setup, source-data retrieval, daily predictor and
 - An individual WRDS account with access to CRSP US stock data, including the Version 2 daily tables.
 - Completed WRDS Duo authentication setup.
 - Internet access for installing dependencies and downloading the extract.
+- Optional: Node.js 18 or newer, only for the Portfolio Wind Tunnel parity check.
 
 The working environment uses Python 3.12. During development, Python 3.14 with pandas 2.2.3 crashed during datetime conversion. Recreating the environment with Python 3.12 resolved that crash and allowed the sample and full data pulls to complete.
 
@@ -226,6 +227,52 @@ The tests read the saved files in `data/processed/` (gitignored) and `results/ta
 ```bash
 python -m unittest discover -s tests -p 'test_research_extensions.py' -v
 ```
+
+## Portfolio Wind Tunnel
+
+`portfolio-wind-tunnel/` is a static, buildless browser app for exploring the results. It needs no npm install, build step, analytics, remote fonts, or runtime services. The browser receives only the test-period return panel, risk-free returns, scheduled forecasts and targets, and provenance hashes, with no credentials or raw WRDS data.
+
+- **Historical replay** — the three original strategies with drifting daily allocations, a timeline, event shortcuts, and value and drawdown charts.
+- **Hindsight dial** — interpolates log volatility between an original forecast and the realized next-window volatility, recomputing inverse-volatility weights and the full portfolio at every setting. It uses future information and is untradeable.
+- **Forecast fragility** — seeded Gaussian log-volatility noise, 100/250/500 simulations in a Web Worker, and a histogram of annual returns. These are sensitivity scenarios, not bootstrap confidence intervals or return forecasts.
+- **Research evidence** — the three original portfolios are recomputed in the browser. Volatility-only, oracle, rank-accuracy, and bootstrap figures are typed in from the research-extensions run and are not recomputed.
+- **Data and methodology** — input inventory with SHA-256 hashes and a JSON export of inputs, settings, and outcomes.
+
+### Run it
+
+Serve the `dist/` folder over HTTP from the repository root. Opening `index.html` directly does not work because data loading and the simulation worker need a server.
+
+```bash
+python3 -m http.server 8000 --directory portfolio-wind-tunnel/dist
+```
+
+Open http://localhost:8000 in a current browser (Chrome, Edge, Firefox, or Safari). A local server adds no authentication; the site is public to anyone who can reach the port.
+
+### Verify and regenerate
+
+Node.js 18 or newer is needed only for the parity check, and pandas only for regenerating the data. Running the site needs neither.
+
+```bash
+# Re-export dist/data.json from data/processed/ and the source files (run after the main workflow)
+python portfolio-wind-tunnel/scripts/prepare_data.py
+
+# Check the browser engine against the archived net backtests
+node portfolio-wind-tunnel/scripts/check_parity.cjs
+```
+
+The parity check compares all 1,492 daily portfolio values for each strategy with `data/processed/net_backtest_*.csv`, requiring agreement within 1e-10 (observed about 5e-14). It also tests the hindsight endpoint, seed reproducibility, distinct seeds, and weight normalization, then reports whether the bundled source hashes still match the files on disk. If it reports a hash difference, re-run `prepare_data.py`. Both scripts default to this repository as the archive root, and accept another root as an argument.
+
+### Calculation contract
+
+- Long-only, fully invested weights, rebalanced every 21 sessions, executed at the next session's close. Prior holdings earn the execution-day return before trades.
+- Costs are 5 bp per dollar traded, with the post-cost target equation solved by bisection. The initial cost enters the first holding return, and initial trades are excluded from annual turnover.
+- 252-session annualization, sample standard deviation, and daily risk-free excess returns for Sharpe. Drawdown includes original capital as a possible peak.
+- The hindsight cost control changes costs for its three comparisons only. The perturbation experiment always uses 5 bp.
+- Nothing is fitted or selected on the test results. A lower RMSE, or even perfect volatility knowledge, does not guarantee a better portfolio.
+
+### Editing
+
+`dist/index.html` and `dist/style.css` hold the interface, `dist/app.js` the interactions and charts, `dist/engine.js` the portfolio calculations, and `dist/worker.js` the perturbation simulations.
 
 ## Notebooks
 
