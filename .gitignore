@@ -10,7 +10,6 @@ env/
 # Package installation and build artifacts
 *.egg-info/
 build/
-dist/
 
 # Credentials and local configuration
 .env
