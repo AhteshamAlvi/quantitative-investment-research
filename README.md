@@ -238,7 +238,11 @@ python -m unittest discover -s tests -p 'test_research_extensions.py' -v
 - **Research evidence** — the three original portfolios are recomputed in the browser. Volatility-only, oracle, rank-accuracy, and bootstrap figures are typed in from the research-extensions run and are not recomputed.
 - **Data and methodology** — input inventory with SHA-256 hashes and a JSON export of inputs, settings, and outcomes.
 
-### Run it
+### Open it
+
+The site is hosted on GitHub Pages at **https://ahteshamalvi.github.io/quantitative-investment-research/**. It is redeployed by `.github/workflows/pages.yml` whenever `portfolio-wind-tunnel/dist/` changes on `main`.
+
+### Run it locally
 
 Serve the `dist/` folder over HTTP from the repository root. Opening `index.html` directly does not work because data loading and the simulation worker need a server.
 
